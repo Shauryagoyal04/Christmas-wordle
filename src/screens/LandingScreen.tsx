@@ -1,9 +1,10 @@
 import { Gift, Heart } from 'lucide-react'
 import { config } from '../config'
 import { Button } from '../components/Button'
-import { Doll } from '../components/Doll'
+import { Avatar } from '../components/Avatar'
 import { GiftBox } from '../components/GiftBox'
 import { Rise, Screen } from '../components/Screen'
+import { SpeechBubble } from '../components/SpeechBubble'
 
 export function LandingScreen({ onStart }: { onStart: () => void }) {
   const t = config.landing
@@ -27,11 +28,17 @@ export function LandingScreen({ onStart }: { onStart: () => void }) {
         <p className="mx-auto mt-3 max-w-xs text-lg font-semibold text-plum-soft">{t.subtitle}</p>
       </Rise>
 
-      <Rise delay={0.3} className="relative my-6 flex items-end justify-center">
-        <div className="relative z-10 -mr-6 mb-1">
-          <Doll mood="wave" size={118} />
+      <Rise delay={0.3} className="relative mt-4 mb-5 w-full max-w-[380px]">
+        <SpeechBubble text={t.beat.say} tail="bottom-left" className="ml-6 w-fit" />
+        <div className="mt-1 flex items-end justify-center">
+          <div className="relative z-10 -mr-5 mb-1">
+            <Avatar who="sadu" mood={t.beat.sadu} size={100} />
+          </div>
+          <GiftBox size={160} />
+          <div className="relative z-10 -ml-5 mb-1">
+            <Avatar who="doll" mood={t.beat.doll} size={100} />
+          </div>
         </div>
-        <GiftBox size={190} />
       </Rise>
 
       <Rise delay={0.4}>
@@ -45,7 +52,9 @@ export function LandingScreen({ onStart }: { onStart: () => void }) {
       </Rise>
 
       <Rise delay={0.7}>
-        <p className="mt-10 font-hand text-xl text-plum-soft/80">{t.footer} ♡</p>
+        <p className="mt-9 font-hand text-2xl text-plum-soft">
+          {t.footer} <Heart size={16} className="inline fill-rose text-rose align-[-1px]" />
+        </p>
       </Rise>
     </Screen>
   )

@@ -3,7 +3,8 @@ import { ExternalLink, Gift, Hand, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { config } from '../config'
 import { Button } from '../components/Button'
-import { Doll } from '../components/Doll'
+import { Avatar } from '../components/Avatar'
+import { SpeechBubble } from '../components/SpeechBubble'
 import { GiftBox } from '../components/GiftBox'
 import { Rise } from '../components/Screen'
 import { celebrate } from '../lib/confetti'
@@ -103,6 +104,8 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
     return () => clearTimeout(id)
   }, [revealed, playing])
 
+  const beat = phase === 'waiting' ? a.beat : a.opening
+
   const restart = () => {
     try {
       playerRef.current?.stopVideo()
@@ -138,19 +141,22 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
               <p className="mt-3 text-lg font-bold text-plum">{a.subtitle}</p>
             </Rise>
 
-            <Rise delay={0.2} className="relative my-6 flex items-end justify-center">
-              <div className="relative z-10 -mr-8 mb-2">
-                <Doll mood={phase === 'opening' ? 'cheer' : 'wow'} size={112} />
+            <Rise delay={0.2} className="relative mt-5 mb-4 w-full max-w-[380px]">
+              <SpeechBubble text={beat.say} tail="bottom-left" className="ml-6 w-fit" />
+              <div className="mt-1 flex items-end justify-center">
+                <div className="relative z-10 -mr-6 mb-2">
+                  <Avatar who="sadu" mood={beat.sadu} size={96} />
+                </div>
+                <GiftBox size={190} state={phase === 'opening' ? 'open' : 'shake'} />
+                <div className="relative z-10 -ml-6 mb-2">
+                  <Avatar who="doll" mood={beat.doll} size={96} />
+                </div>
               </div>
-              <GiftBox size={230} state={phase === 'opening' ? 'open' : 'shake'} />
             </Rise>
 
-            <Rise delay={0.3}>
-              <p className="font-hand text-2xl text-rose-deep">{a.note}</p>
-            </Rise>
-            <Rise delay={0.4} className="mt-6">
+            <Rise delay={0.4} className="mt-4">
               <Button onClick={unwrap} disabled={phase !== 'waiting'} icon={<Gift size={22} />} className="px-10 uppercase">
-                {phase === 'opening' ? a.opening : a.cta}
+                {phase === 'opening' ? a.openingLabel : a.cta}
               </Button>
             </Rise>
           </motion.section>
@@ -218,15 +224,17 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
           </AnimatePresence>
 
           <Rise delay={0.3}>
-            <div className="flex items-center justify-center gap-1">
-              <Doll mood="laugh" size={84} />
-              <p className="text-left font-display text-[clamp(1.5rem,7vw,2rem)] leading-tight font-bold text-rose-deep">
-                {r.gotcha} <span aria-hidden>😭</span>
-              </p>
-            </div>
+            <p className="font-display text-[clamp(1.6rem,7.5vw,2.1rem)] leading-tight font-bold text-rose-deep">
+              {r.gotcha} <span aria-hidden>😭</span>
+            </p>
+          </Rise>
+          <Rise delay={0.5} className="mt-2 flex items-end justify-center gap-1">
+            <Avatar who="sadu" mood={r.beat.sadu} size={76} />
+            <SpeechBubble text={r.beat.say} tail="left" className="mb-8 w-fit" />
+            <Avatar who="doll" mood={r.beat.doll} size={76} />
           </Rise>
           <Rise delay={0.6}>
-            <p className="mt-3 font-semibold text-plum">{r.line1}</p>
+            <p className="mt-1 font-semibold text-plum">{r.line1}</p>
             <p className="mt-2 font-hand text-3xl text-rose-deep">{r.line2}</p>
           </Rise>
           <Rise delay={0.9} className="mt-6">

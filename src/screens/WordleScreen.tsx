@@ -1,7 +1,8 @@
-import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
+import { motion, useAnimationControls } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ANSWER, config } from '../config'
-import { Doll, type DollMood } from '../components/Doll'
+import { ANSWER, COMPLIMENTS, config, roastFor, type Beat } from '../config'
+import { Avatar } from '../components/Avatar'
+import { SpeechBubble } from '../components/SpeechBubble'
 import { Keyboard } from '../components/Keyboard'
 import { FLIP_DURATION, FLIP_STAGGER, Tile } from '../components/Tile'
 import { celebrate } from '../lib/confetti'
@@ -26,9 +27,9 @@ export function WordleScreen({ onWin, onLose }: Props) {
   const [revealingRow, setRevealingRow] = useState<number | null>(null)
   const [revealedRows, setRevealedRows] = useState(0)
   const rowControls = useAnimationControls()
-  const [toast, setToast] = useState<string | null>(null)
   const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing')
-  const toastTimer = useRef<number | undefined>(undefined)
+  const [beat, setBeat] = useState<Beat>(t.start)
+  const usedLines = useRef(new Set<string>())
   const timers = useRef<number[]>([])
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -38,23 +39,17 @@ export function WordleScreen({ onWin, onLose }: Props) {
 
   const shakeRow = () => void rowControls.start({ x: [0, -9, 9, -7, 7, -3, 0], transition: { duration: 0.42 } })
 
-  const showToast = (msg: string) => {
-    setToast(msg)
-    clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(null), 1400)
-  }
-
   const submit = useCallback(() => {
     if (current.length < LEN) {
       shakeRow()
       sfx.error()
-      showToast(t.notEnough)
+      setBeat(t.notEnough)
       return
     }
     if (!isValidWord(current, ANSWER)) {
       shakeRow()
       sfx.error()
-      showToast(t.notAWord)
+      setBeat(t.notAWord)
       return
     }
     const row = guesses.length
@@ -70,13 +65,19 @@ export function WordleScreen({ onWin, onLose }: Props) {
       setRevealedRows(row + 1)
       if (won) {
         setStatus('won')
+        setBeat({ say: COMPLIMENTS[row + 1], sadu: 'cheer', doll: 'shy' })
         sfx.success()
         celebrate()
-        later(() => onWin(row + 1), 2000)
+        later(() => onWin(row + 1), 2600)
       } else if (row + 1 >= max) {
         setStatus('lost')
+        setBeat(t.lost)
         sfx.error()
-        later(onLose, 1600)
+        later(onLose, 1800)
+      } else {
+        // Roast scales with how good the guess was: greens count double.
+        const score = result.reduce((n, s) => n + (s === 'correct' ? 2 : s === 'present' ? 1 : 0), 0)
+        setBeat(roastFor(score, usedLines.current))
       }
     }, REVEAL_MS + 80)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,43 +116,34 @@ export function WordleScreen({ onWin, onLose }: Props) {
   )
 
   const remaining = max - guesses.length
-  const mood: DollMood =
-    status === 'won' ? 'cheer' : status === 'lost' ? 'facepalm' : revealingRow !== null ? 'wow' : 'think'
+  // While a row is flipping both of them watch; afterwards they react to the beat.
+  const saduMood = revealingRow !== null ? t.checking.sadu : beat.sadu
+  const dollMood = revealingRow !== null ? t.checking.doll : beat.doll
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-between gap-3 px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))]">
-      {/* Header */}
-      <header className="flex w-full max-w-[420px] items-center justify-center gap-2 pr-12 sm:pr-0">
-        <div className="-my-2 shrink-0">
-          <Doll mood={mood} size={58} />
-        </div>
-        <div className="text-left">
-          <h1 className="font-display text-[clamp(1.2rem,5.6vw,1.75rem)] leading-tight font-bold tracking-tight whitespace-nowrap">
-            <span className="text-shimmer">{t.title}</span> <span aria-hidden>✨</span>
-          </h1>
-          <p className="text-[0.78rem] leading-snug font-semibold text-plum-soft">{t.subtitle}</p>
+      {/* Header: title, then Sadu ↔ speech bubble ↔ Doll */}
+      <header className="flex w-full max-w-[440px] flex-col items-center gap-1">
+        <h1 className="px-12 text-center font-display text-[clamp(1.25rem,5.8vw,1.75rem)] leading-tight font-bold tracking-tight whitespace-nowrap">
+          <span className="text-shimmer">{t.title}</span> <span aria-hidden>✨</span>
+        </h1>
+        <div className="flex h-[66px] w-full items-center gap-1.5">
+          <div className="-mb-3 shrink-0">
+            <Avatar who="sadu" mood={saduMood} size={54} />
+          </div>
+          <SpeechBubble text={beat.say} tail="left" size="sm" className="min-w-0 flex-1" />
+          <div className="-mb-3 shrink-0">
+            <Avatar who="doll" mood={dollMood} size={54} />
+          </div>
         </div>
       </header>
 
       {/* Board */}
       <div className="relative flex flex-col items-center gap-2.5">
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              initial={{ opacity: 0, y: -8, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="absolute -top-1 z-20 rounded-full bg-plum px-4 py-2 text-sm font-bold text-white shadow-lg"
-              role="status"
-            >
-              {toast}
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <div
           className="card grid grid-rows-6 gap-[6px] rounded-3xl p-3"
-          style={{ width: 'min(340px, calc(100vw - 32px), calc((100dvh - 350px) * 0.86))' }}
+          style={{ width: 'min(340px, calc(100vw - 32px), calc((100dvh - 390px) * 0.86))' }}
         >
           {Array.from({ length: max }, (_, r) => {
             const isCurrent = r === guesses.length

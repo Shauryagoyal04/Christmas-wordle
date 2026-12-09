@@ -1,20 +1,31 @@
 import { motion } from 'framer-motion'
 import { Gift } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { ANSWER, config } from '../config'
+import { Avatar } from '../components/Avatar'
 import { Button } from '../components/Button'
-import { Doll } from '../components/Doll'
+import { SpeechBubble } from '../components/SpeechBubble'
 import { TILE_COLORS } from '../components/Tile'
 import { Rise, Screen } from '../components/Screen'
 
 export function RoastScreen({ onNext }: { onNext: () => void }) {
   const t = config.roast
+  // Starts disappointed, softens once the "forgiveness" line shows up.
+  const [beat, setBeat] = useState(t.beat)
+  useEffect(() => {
+    const id = setTimeout(() => setBeat(t.forgiven), 4500)
+    return () => clearTimeout(id)
+  }, [t.forgiven])
+
   return (
     <Screen className="flex min-h-dvh items-center justify-center px-5 py-10">
-      <div className="card w-full max-w-md rounded-[2rem] px-6 pt-7 pb-9 text-center">
+      <div className="card w-full max-w-md rounded-[2rem] px-5 pt-6 pb-8 text-center">
         <Rise>
-          <div className="flex justify-center">
-            <Doll mood="facepalm" size={130} />
+          <div className="flex items-end justify-center gap-1">
+            <Avatar who="sadu" mood={beat.sadu} size={92} />
+            <Avatar who="doll" mood={beat.doll} size={92} />
           </div>
+          <SpeechBubble text={beat.say} tail="top-left" className="mx-auto -mt-1 mb-1 w-fit max-w-[280px]" />
         </Rise>
 
         <Rise delay={0.1}>
