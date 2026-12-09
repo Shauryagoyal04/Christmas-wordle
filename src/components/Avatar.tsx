@@ -25,6 +25,7 @@ type Look = {
   cheekOpacity: number
   sleeve: string
   sleeveOutline?: string
+  browWidth: number
 }
 
 const LOOKS: Record<Who, Look> = {
@@ -37,15 +38,17 @@ const LOOKS: Record<Who, Look> = {
     cheekOpacity: 0.55,
     sleeve: '#FFFFFF',
     sleeveOutline: '#E4D6DE',
+    browWidth: 3,
   },
   sadu: {
-    skin: ['#D49A6C', '#C2845A'],
-    skinShade: '#A66D45',
+    skin: ['#F3CDA9', '#E4B48D'],
+    skinShade: '#C8936C',
     ink: '#2A1A15',
-    mouth: '#8E3B32',
-    cheek: '#E2735C',
-    cheekOpacity: 0.4,
+    mouth: '#9C4436',
+    cheek: '#E8907A',
+    cheekOpacity: 0.3,
     sleeve: '#3F70D4',
+    browWidth: 4.6,
   },
 }
 
@@ -116,13 +119,18 @@ export function Avatar({ who, mood = 'happy', size = 120, className, bob = true 
 
       {/* neck shadow + head */}
       <ellipse cx="100" cy="150" rx="14" ry="6" fill={look.skinShade} />
-      {who === 'sadu' && (
+      {who === 'sadu' ? (
         <>
-          <circle cx="51" cy="112" r="9" fill={look.skin[1]} />
-          <circle cx="149" cy="112" r="9" fill={look.skin[1]} />
+          <circle cx="53" cy="113" r="9" fill={look.skin[1]} />
+          <circle cx="147" cy="113" r="9" fill={look.skin[1]} />
+          {/* tiny silver stud */}
+          <circle cx="50" cy="120" r="2.6" fill="#DCE1E8" stroke="#A9B1BC" strokeWidth="1" />
+          {/* slightly longer face with a softer jaw */}
+          <ellipse cx="100" cy="106" rx="48" ry="51" fill={`url(#face-${id})`} />
         </>
+      ) : (
+        <circle cx="100" cy="104" r="50" fill={`url(#face-${id})`} />
       )}
-      <circle cx="100" cy="104" r="50" fill={`url(#face-${id})`} />
 
       {who === 'doll' ? <DollFront /> : <SaduFront />}
 
@@ -155,7 +163,7 @@ export function Avatar({ who, mood = 'happy', size = 120, className, bob = true 
 function Face({ mood, look }: { mood: Mood; look: Look }) {
   const ink = look.ink
   const line = { stroke: ink, strokeWidth: 4, strokeLinecap: 'round' as const, fill: 'none' }
-  const brow = { ...line, strokeWidth: 3 }
+  const brow = { ...line, strokeWidth: look.browWidth }
 
   const openEye = (cx: number, dy = 0, dx = 0) => (
     <g>
@@ -379,15 +387,16 @@ function Bow({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   )
 }
 
-/* ---------------- Sadu: brown, messy dark hair, blue hoodie ---------------- */
+/* ---------------- Sadu: wheatish, swept-back quiff, light stubble, blue hoodie + chain ---------------- */
 
-const SADU_HAIR = '#2A1A15'
-const SADU_SHINE = '#4A3128'
+const SADU_HAIR = '#2B1D18'
+const SADU_SHINE = '#54392E'
 
 function SaduBack() {
   return (
     <g>
-      <path d="M46 114 C36 34 164 34 154 114 Z" fill={SADU_HAIR} />
+      {/* short faded sides */}
+      <path d="M50 114 C44 58 156 58 150 114 Z" fill={SADU_HAIR} />
       {/* hood resting behind the neck */}
       <path d="M62 170 Q100 136 138 170 Q138 186 100 182 Q62 186 62 170 Z" fill="#2E58B0" />
     </g>
@@ -400,15 +409,18 @@ function SaduBody({ fill }: { fill: string }) {
       <path d="M56 238 C54 186 72 156 100 156 C128 156 146 186 144 238 Z" fill={fill} />
       {/* hood rim + neckline */}
       <path d="M72 164 Q100 184 128 164" stroke="#2E58B0" strokeWidth="7" fill="none" strokeLinecap="round" />
+      {/* silver chain */}
+      <path d="M82 168 Q100 190 118 168" stroke="#E3E7EE" strokeWidth="2.6" fill="none" strokeDasharray="3 1.6" strokeLinecap="round" />
+      <rect x="96.5" y="179" width="7" height="9" rx="1.5" fill="#E3E7EE" stroke="#A9B1BC" strokeWidth="1" />
       {/* drawstrings */}
-      <path d="M92 172 L90 200 M108 172 L110 200" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="90" cy="202" r="3" fill="#fff" />
-      <circle cx="110" cy="202" r="3" fill="#fff" />
+      <path d="M90 174 L88 204 M110 174 L112 204" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      <rect x="85.5" y="203" width="5" height="6" rx="1.5" fill="#E3E7EE" />
+      <rect x="109.5" y="203" width="5" height="6" rx="1.5" fill="#E3E7EE" />
       {/* kangaroo pocket */}
-      <path d="M72 214 Q100 208 128 214 L132 238 L68 238 Z" fill="#2F5DB8" opacity="0.55" />
+      <path d="M72 216 Q100 210 128 216 L132 238 L68 238 Z" fill="#2F5DB8" opacity="0.55" />
       {/* little white snowflake */}
       <g stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.85">
-        <path d="M124 188 l0 12 M118 194 l12 0 M120 190 l8 8 M128 190 l-8 8" />
+        <path d="M126 194 l0 12 M120 200 l12 0 M122 196 l8 8 M130 196 l-8 8" />
       </g>
     </g>
   )
@@ -417,14 +429,24 @@ function SaduBody({ fill }: { fill: string }) {
 function SaduFront() {
   return (
     <g>
-      {/* messy fringe */}
+      {/* light stubble along the jaw */}
       <path
-        d="M49 108 C40 40 160 32 153 106 C150 94 142 88 133 92 C129 82 117 80 109 89 C102 79 87 80 81 90 C72 86 59 92 49 108 Z"
+        d="M58 120 C60 146 80 157 100 157 C120 157 140 146 142 120 C136 138 120 146 100 146 C80 146 64 138 58 120 Z"
+        fill="#3B2A22"
+        opacity="0.13"
+      />
+      {/* nose */}
+      <path d="M99 113 q4 5 -1 8" stroke="#C8936C" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      {/* swept-up quiff with a side part */}
+      <path
+        d="M52 106 C46 76 52 52 72 40 C86 30 104 20 124 22 C144 24 158 40 157 62 C156 80 154 94 151 106 C147 88 139 76 124 70 C108 64 90 64 76 71 C64 78 56 90 52 106 Z"
         fill={SADU_HAIR}
       />
-      <path d="M94 46 q6 -18 22 -12 q-11 3 -10 14 Z" fill={SADU_HAIR} />
-      <path d="M60 64 q-8 -2 -12 6 q8 -4 14 0 Z" fill={SADU_HAIR} />
-      <path d="M70 62 q12 -10 28 -10" stroke={SADU_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
+      {/* little flick at the front of the quiff */}
+      <path d="M112 26 C124 14 142 16 150 30 C140 24 128 24 118 30 Z" fill={SADU_HAIR} />
+      <path d="M96 32 C112 25 134 27 147 40" stroke={SADU_SHINE} strokeWidth="3.5" fill="none" strokeLinecap="round" />
+      {/* side part */}
+      <path d="M78 46 C88 52 94 60 98 66" stroke={SADU_SHINE} strokeWidth="2.2" fill="none" strokeLinecap="round" />
     </g>
   )
 }

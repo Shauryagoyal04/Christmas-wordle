@@ -8,11 +8,21 @@ export type Beat = { say: string; sadu: Mood; doll: Mood }
  * Roasts after a wrong guess, picked by how good the guess was.
  * score = 2 × greens + 1 × yellows (max 8 for a wrong guess, e.g. 4 greens).
  */
-export const ROAST_TIERS: { minScore: number; sadu: Mood; doll: Mood; lines: string[] }[] = [
+type Tier = {
+  minScore: number
+  sadu: Mood
+  doll: Mood
+  /** shown first, before the random ones */
+  priority?: string[]
+  lines: string[]
+}
+
+export const ROAST_TIERS: Tier[] = [
   {
     minScore: 0, // nothing at all
     sadu: 'laugh',
     doll: 'pout',
+    priority: ['Stupid hai kya? 😭', 'Ghaziabadi for a reason.'],
     lines: [
       'Zero letters. Not one. Impressive, honestly.',
       'That guess and the answer have never met.',
@@ -25,6 +35,7 @@ export const ROAST_TIERS: { minScore: number; sadu: Mood; doll: Mood; lines: str
     minScore: 1, // one yellow or so
     sadu: 'smug',
     doll: 'pout',
+    priority: ['Ghaziabadi for a reason.', 'Stupid hai kya? 😭'],
     lines: [
       'One letter. We take those, I guess.',
       'A crumb of progress. I’ll allow it.',
@@ -64,6 +75,20 @@ export const ROAST_TIERS: { minScore: number; sadu: Mood; doll: Mood; lines: str
     ],
   },
 ]
+
+/** A guess that found no new green spot and no new letter: no credit, whatever the score. */
+export const NO_PROGRESS: Tier = {
+  minScore: 0,
+  sadu: 'facepalm',
+  doll: 'pout',
+  priority: ['Stupid hai kya? Same letters as last time 😭'],
+  lines: [
+    'Zero new info. We’re going in circles.',
+    'Recycling letters? Very eco-friendly. Very unhelpful.',
+    'You learned nothing from that last guess, huh?',
+    'Bold strategy, guessing what you already knew.',
+  ],
+}
 
 /** Said the moment she gets it, by number of guesses used. */
 export const COMPLIMENTS: Record<number, string> = {
@@ -146,9 +171,17 @@ export const config = {
 
 export const ANSWER = atob(config.answerEncoded)
 
-/** Pick a roast for a wrong guess, avoiding lines she has already seen this game. */
-export function roastFor(score: number, used: Set<string>): Beat {
-  const tier = [...ROAST_TIERS].reverse().find((t) => score >= t.minScore) ?? ROAST_TIERS[0]
+/**
+ * Pick a roast for a wrong guess, avoiding lines she has already seen this game.
+ * `newInfo` is false when the guess found nothing she didn't already know.
+ */
+export function roastFor(score: number, newInfo: boolean, used: Set<string>): Beat {
+  const tier = !newInfo && score > 0 ? NO_PROGRESS : ([...ROAST_TIERS].reverse().find((t) => score >= t.minScore) ?? ROAST_TIERS[0])
+  const first = tier.priority?.find((l) => !used.has(l))
+  if (first) {
+    used.add(first)
+    return { say: first, sadu: tier.sadu, doll: tier.doll }
+  }
   const fresh = tier.lines.filter((l) => !used.has(l))
   const pool = fresh.length ? fresh : tier.lines
   const say = pool[Math.floor(Math.random() * pool.length)]

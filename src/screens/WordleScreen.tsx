@@ -30,6 +30,8 @@ export function WordleScreen({ onWin, onLose }: Props) {
   const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing')
   const [beat, setBeat] = useState<Beat>(t.start)
   const usedLines = useRef(new Set<string>())
+  // What she has already uncovered: green positions and letters known to be in the word.
+  const known = useRef({ greens: new Set<number>(), letters: new Set<string>() })
   const timers = useRef<number[]>([])
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -55,6 +57,15 @@ export function WordleScreen({ onWin, onLose }: Props) {
     const row = guesses.length
     const result = evaluate(current, ANSWER)
     const won = current === ANSWER
+    const guess = current
+    const k = known.current
+    const newInfo = result.some(
+      (st, i) => (st === 'correct' && !k.greens.has(i)) || (st !== 'absent' && !k.letters.has(guess[i])),
+    )
+    result.forEach((st, i) => {
+      if (st === 'correct') k.greens.add(i)
+      if (st !== 'absent') k.letters.add(guess[i])
+    })
     setGuesses((g) => [...g, current])
     setEvals((e) => [...e, result])
     setCurrent('')
@@ -77,7 +88,7 @@ export function WordleScreen({ onWin, onLose }: Props) {
       } else {
         // Roast scales with how good the guess was: greens count double.
         const score = result.reduce((n, s) => n + (s === 'correct' ? 2 : s === 'present' ? 1 : 0), 0)
-        setBeat(roastFor(score, usedLines.current))
+        setBeat(roastFor(score, newInfo, usedLines.current))
       }
     }, REVEAL_MS + 80)
     // eslint-disable-next-line react-hooks/exhaustive-deps
