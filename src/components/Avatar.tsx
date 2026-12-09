@@ -521,7 +521,6 @@ function DollBody({ fill }: { fill: string }) {
       <path d="M52 108 C42 146 46 184 60 208 C66 214 72 208 70 198 C62 176 60 146 64 116 Z" fill={DOLL_HAIR} />
       <path d="M148 108 C158 146 154 184 140 208 C134 214 128 208 130 198 C138 176 140 146 136 116 Z" fill={DOLL_HAIR} />
       <path d="M54 140 C52 166 56 186 62 198" stroke={DOLL_SHINE} strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <Bow x={56} y={118} scale={0.42} />
     </g>
   )
 }
@@ -529,11 +528,15 @@ function DollBody({ fill }: { fill: string }) {
 function DollFront() {
   return (
     <g>
+      {/* full hairline with a soft wispy fringe */}
       <path
-        d="M50 104 C46 60 154 60 150 104 C144 86 130 76 114 84 C108 74 88 72 80 86 C66 80 54 90 50 104 Z"
+        d="M46 112 C36 28 164 28 154 112 C150 100 146 92 138 88 Q129 93 120 87 Q110 93 100 87 Q90 93 80 87 Q71 93 62 88 C54 92 50 100 46 112 Z"
         fill={DOLL_HAIR}
       />
-      <path d="M70 76 q10 -8 22 -8" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
+      {/* strands framing her face */}
+      <path d="M47 106 C42 130 45 154 54 168 C57 148 57 126 61 108 Z" fill={DOLL_HAIR} />
+      <path d="M153 106 C158 130 155 154 146 168 C143 148 143 126 139 108 Z" fill={DOLL_HAIR} />
+      <path d="M72 74 q14 -6 30 -5" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
       {/* santa hat */}
       <g transform="rotate(-8 100 60)">
         <path d="M58 62 C60 22 116 0 158 28 C148 30 142 42 144 62 Z" fill={PINK} />
@@ -541,16 +544,6 @@ function DollFront() {
         <rect x="50" y="52" width="102" height="18" rx="9" fill="#fff" />
         <circle cx="160" cy="32" r="11" fill="#fff" />
       </g>
-    </g>
-  )
-}
-
-function Bow({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <path d="M0 0 C-14 -18 -32 -8 -26 6 C-22 16 -8 10 0 0 Z" fill={PINK} />
-      <path d="M0 0 C14 -18 32 -8 26 6 C22 16 8 10 0 0 Z" fill={PINK} />
-      <circle r="6" fill={PINK_DEEP} />
     </g>
   )
 }
