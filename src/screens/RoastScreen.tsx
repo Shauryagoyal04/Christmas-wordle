@@ -22,7 +22,7 @@ export function RoastScreen({ onNext }: { onNext: () => void }) {
       <div className="card w-full max-w-md rounded-[2rem] px-5 pt-6 pb-8 text-center">
         <Rise>
           <div className="flex items-end justify-center gap-1">
-            <Avatar who="sadu" mood={beat.sadu} size={92} />
+            <Avatar who="sadu" mood={beat.sadu} size={92} slapped />
             <Avatar who="doll" mood={beat.doll} size={92} />
           </div>
           <SpeechBubble text={beat.say} tail="top-left" className="mx-auto -mt-1 mb-1 w-fit max-w-[280px]" />

@@ -13,6 +13,12 @@ export type Mood =
   | 'smug' // half-lidded, raised brow, smirk
   | 'pout' // worried brows, little frown
   | 'shy' // happy eyes, extra blush
+  | 'angry' // V brows, narrowed eyes, frown
+  | 'furious' // angry + gritted teeth
+  | 'slap' // furious + arm swinging
+  | 'hmph' // eyes closed, nose up, smirk: attitude
+  | 'scared' // wide eyes, tiny pupils, wobbly mouth, sweat
+  | 'embarrassed' // looking away, big blush, wobbly smile
 
 export type Who = 'sadu' | 'doll'
 
@@ -59,10 +65,14 @@ type Props = {
   className?: string
   /** gentle idle bob; turn off when the avatar sits inside something that moves */
   bob?: boolean
+  /** 0 → calm, 1 → face fully red with an anger mark and steam */
+  flush?: number
+  /** red handprint on the cheek */
+  slapped?: boolean
 }
 
 /** Cartoon avatars for Sadu (blue hoodie) and Doll (white puffer). */
-export function Avatar({ who, mood = 'happy', size = 120, className, bob = true }: Props) {
+export function Avatar({ who, mood = 'happy', size = 120, className, bob = true, flush = 0, slapped = false }: Props) {
   const id = useId().replace(/:/g, '')
   const look = LOOKS[who]
 
@@ -72,6 +82,7 @@ export function Avatar({ who, mood = 'happy', size = 120, className, bob = true 
       width={size}
       height={size * 1.2}
       className={className}
+      style={{ overflow: 'visible' }}
       aria-hidden
       animate={bob ? { y: [0, -4, 0] } : undefined}
       transition={{ duration: 3.2 + (who === 'sadu' ? 0.4 : 0), repeat: Infinity, ease: 'easeInOut' }}
@@ -80,6 +91,10 @@ export function Avatar({ who, mood = 'happy', size = 120, className, bob = true 
         <radialGradient id={`face-${id}`} cx="0.45" cy="0.4" r="0.7">
           <stop offset="0" stopColor={look.skin[0]} />
           <stop offset="1" stopColor={look.skin[1]} />
+        </radialGradient>
+        <radialGradient id={`flush-${id}`} cx="0.5" cy="0.55" r="0.6">
+          <stop offset="0" stopColor="#FF4F6E" stopOpacity="0.42" />
+          <stop offset="1" stopColor="#FF4F6E" stopOpacity="0.08" />
         </radialGradient>
         <linearGradient id={`outfit-${id}`} x1="0" y1="0" x2="0" y2="1">
           {who === 'doll' ? (
@@ -105,6 +120,16 @@ export function Avatar({ who, mood = 'happy', size = 120, className, bob = true 
           <Arm look={look} from={[128, 176]} to={[174, 108]} />
         </g>
       )}
+      {mood === 'slap' && (
+        <motion.g
+          style={{ originX: '72px', originY: '176px' }}
+          initial={{ rotate: 35 }}
+          animate={{ rotate: -30 }}
+          transition={{ duration: 0.18, delay: 0.12, ease: 'easeIn' }}
+        >
+          <Arm look={look} from={[72, 176]} to={[22, 100]} handR={12} />
+        </motion.g>
+      )}
       {mood === 'wave' && (
         <motion.g
           style={{ originX: '128px', originY: '176px' }}
@@ -123,8 +148,6 @@ export function Avatar({ who, mood = 'happy', size = 120, className, bob = true 
         <>
           <circle cx="53" cy="113" r="9" fill={look.skin[1]} />
           <circle cx="147" cy="113" r="9" fill={look.skin[1]} />
-          {/* tiny silver stud */}
-          <circle cx="50" cy="120" r="2.6" fill="#DCE1E8" stroke="#A9B1BC" strokeWidth="1" />
           {/* slightly longer face with a softer jaw */}
           <ellipse cx="100" cy="106" rx="48" ry="51" fill={`url(#face-${id})`} />
         </>
@@ -134,11 +157,49 @@ export function Avatar({ who, mood = 'happy', size = 120, className, bob = true 
 
       {who === 'doll' ? <DollFront /> : <SaduFront />}
 
+      {/* anger flush: the whole face warms up */}
+      {flush > 0 && (
+        <motion.ellipse
+          cx="100"
+          cy="112"
+          rx="46"
+          ry="40"
+          fill={`url(#flush-${id})`}
+          initial={false}
+          animate={{ opacity: Math.min(1, flush) }}
+          transition={{ duration: 0.6 }}
+        />
+      )}
+
       {/* cheeks */}
-      <ellipse cx="70" cy="122" rx={mood === 'shy' ? 13 : 10} ry={mood === 'shy' ? 7.5 : 6} fill={look.cheek} opacity={mood === 'shy' ? look.cheekOpacity + 0.2 : look.cheekOpacity} />
-      <ellipse cx="130" cy="122" rx={mood === 'shy' ? 13 : 10} ry={mood === 'shy' ? 7.5 : 6} fill={look.cheek} opacity={mood === 'shy' ? look.cheekOpacity + 0.2 : look.cheekOpacity} />
+      {(() => {
+        const big = mood === 'shy' || mood === 'embarrassed'
+        const op = Math.min(0.95, look.cheekOpacity + (big ? 0.25 : 0) + flush * 0.35)
+        const fill = flush > 0.3 ? '#FF5C7A' : look.cheek
+        return (
+          <>
+            <ellipse cx="70" cy="122" rx={big ? 13 : 10} ry={big ? 7.5 : 6} fill={fill} opacity={op} />
+            <ellipse cx="130" cy="122" rx={big ? 13 : 10} ry={big ? 7.5 : 6} fill={fill} opacity={op} />
+          </>
+        )
+      })()}
+
+      {slapped && <Handprint />}
 
       <Face mood={mood} look={look} />
+
+      {/* sweat drop when nervous */}
+      {(mood === 'scared' || mood === 'embarrassed') && (
+        <motion.path
+          d="M146 70 q7 11 0 16 q-7 -5 0 -16 Z"
+          fill="#9ED8F5"
+          animate={{ y: [0, 4, 0] }}
+          transition={{ duration: 1.2, repeat: Infinity }}
+        />
+      )}
+
+      {/* properly mad: anger mark + steam */}
+      {flush >= 0.9 && <AngerMark />}
 
       {/* hands in front of the face */}
       {mood === 'facepalm' && (
@@ -287,6 +348,63 @@ function Face({ mood, look }: { mood: Mood; look: Look }) {
         </>
       )
       break
+    case 'angry':
+    case 'furious':
+    case 'slap':
+      body = (
+        <>
+          <path d="M72 92 L90 99" {...brow} strokeWidth={look.browWidth + 0.6} />
+          <path d="M110 99 L128 92" {...brow} strokeWidth={look.browWidth + 0.6} />
+          <path d="M74 104 L90 108 Q89 117 82 117 Q75 117 74 104 Z" fill={ink} />
+          <path d="M126 104 L110 108 Q111 117 118 117 Q125 117 126 104 Z" fill={ink} />
+          <circle cx="83" cy="111" r="1.8" fill="#fff" />
+          <circle cx="117" cy="111" r="1.8" fill="#fff" />
+          {mood === 'angry' ? (
+            <path d="M91 131 Q100 124 109 131" {...line} strokeWidth={3.5} />
+          ) : (
+            <g>
+              <rect x="88" y="123" width="24" height="10" rx="4" fill="#fff" stroke={ink} strokeWidth="2.5" />
+              <path d="M94 123 v10 M100 123 v10 M106 123 v10" stroke={ink} strokeWidth="1.6" />
+            </g>
+          )}
+        </>
+      )
+      break
+    case 'hmph':
+      body = (
+        <>
+          <path d="M73 90 Q81 85 89 89" {...brow} />
+          <path d="M111 89 Q119 85 127 90" {...brow} />
+          <path d="M74 106 Q82 111 90 106" {...line} />
+          <path d="M110 106 Q118 111 126 106" {...line} />
+          <path d="M93 128 Q102 131 109 124" {...line} strokeWidth={3.5} />
+        </>
+      )
+      break
+    case 'scared':
+      body = (
+        <>
+          <path d="M73 95 L89 89" {...brow} />
+          <path d="M111 89 L127 95" {...brow} />
+          <circle cx="82" cy="109" r="8" fill="#fff" stroke={ink} strokeWidth="2.5" />
+          <circle cx="118" cy="109" r="8" fill="#fff" stroke={ink} strokeWidth="2.5" />
+          <circle cx="82" cy="110" r="2.6" fill={ink} />
+          <circle cx="118" cy="110" r="2.6" fill={ink} />
+          <path d="M89 130 q5.5 -5 11 0 q5.5 5 11 0" {...line} strokeWidth={3} />
+        </>
+      )
+      break
+    case 'embarrassed':
+      body = (
+        <>
+          <path d="M74 95 L89 91" {...brow} />
+          <path d="M111 91 L126 95" {...brow} />
+          {openEye(82, 3, -3)}
+          {openEye(118, 3, -3)}
+          <path d="M91 129 q4.5 -3 9 0 q4.5 3 9 0" {...line} strokeWidth={3} />
+        </>
+      )
+      break
     case 'laugh':
       body = (
         <>
@@ -303,6 +421,51 @@ function Face({ mood, look }: { mood: Mood; look: Look }) {
       break
   }
   return <g>{body}</g>
+}
+
+function Handprint() {
+  // on the cheek facing Doll (screen-right)
+  return (
+    <g fill="#FF3D5E" opacity="0.5" transform="rotate(-12 134 120)">
+      <ellipse cx="132" cy="124" rx="9" ry="10" />
+      <ellipse cx="124" cy="108" rx="3" ry="7.5" transform="rotate(-18 124 108)" />
+      <ellipse cx="131" cy="105" rx="3" ry="8.5" />
+      <ellipse cx="138" cy="106" rx="3" ry="8" transform="rotate(12 138 106)" />
+      <ellipse cx="144" cy="111" rx="2.8" ry="6.5" transform="rotate(26 144 111)" />
+      <ellipse cx="121" cy="126" rx="2.8" ry="6" transform="rotate(-60 121 126)" />
+    </g>
+  )
+}
+
+function AngerMark() {
+  return (
+    <g>
+      <motion.g
+        animate={{ scale: [1, 1.18, 1] }}
+        transition={{ duration: 0.6, repeat: Infinity }}
+        style={{ originX: '160px', originY: '84px' }}
+      >
+        <g stroke="#E5334B" strokeWidth="3.4" strokeLinecap="round" fill="none">
+          <path d="M152 78 q5 2 6 7" />
+          <path d="M166 78 q-5 2 -6 7" />
+          <path d="M152 92 q5 -2 6 -7" />
+          <path d="M166 92 q-5 -2 -6 -7" />
+        </g>
+      </motion.g>
+      {[34, 166].map((x, i) => (
+        <motion.circle
+          key={x}
+          cx={x}
+          cy={92}
+          r="7"
+          fill="#fff"
+          opacity="0.9"
+          animate={{ y: [0, -26], opacity: [0.9, 0], scale: [0.6, 1.4] }}
+          transition={{ duration: 1, repeat: Infinity, delay: i * 0.5, ease: 'easeOut' }}
+        />
+      ))}
+    </g>
+  )
 }
 
 function Arm({ look, from, to, handR = 9 }: { look: Look; from: [number, number]; to: [number, number]; handR?: number }) {
@@ -387,10 +550,9 @@ function Bow({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   )
 }
 
-/* ---------------- Sadu: wheatish, swept-back quiff, light stubble, blue hoodie + chain ---------------- */
+/* ---------------- Sadu: wheatish, textured crop with fringe, light stubble, blue hoodie + chain ---------------- */
 
 const SADU_HAIR = '#2B1D18'
-const SADU_SHINE = '#54392E'
 
 function SaduBack() {
   return (
@@ -437,16 +599,13 @@ function SaduFront() {
       />
       {/* nose */}
       <path d="M99 113 q4 5 -1 8" stroke="#C8936C" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      {/* swept-up quiff with a side part */}
+      {/* textured crop with a soft fringe falling to one side */}
       <path
-        d="M52 106 C46 76 52 52 72 40 C86 30 104 20 124 22 C144 24 158 40 157 62 C156 80 154 94 151 106 C147 88 139 76 124 70 C108 64 90 64 76 71 C64 78 56 90 52 106 Z"
+        d="M50 108 C44 80 50 56 66 46 C80 36 100 33 118 36 C138 39 156 54 156 76 C156 88 154 96 152 104 C150 92 146 84 140 80 Q136 88 128 93 Q127 85 124 80 Q118 89 109 94 Q107 86 104 81 Q98 90 89 95 Q87 88 84 83 Q77 91 68 96 Q66 92 64 89 C58 94 53 100 50 108 Z"
         fill={SADU_HAIR}
       />
-      {/* little flick at the front of the quiff */}
-      <path d="M112 26 C124 14 142 16 150 30 C140 24 128 24 118 30 Z" fill={SADU_HAIR} />
-      <path d="M96 32 C112 25 134 27 147 40" stroke={SADU_SHINE} strokeWidth="3.5" fill="none" strokeLinecap="round" />
-      {/* side part */}
-      <path d="M78 46 C88 52 94 60 98 66" stroke={SADU_SHINE} strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      {/* a bit of texture on top */}
+      <path d="M92 44 q10 10 12 24 M114 44 q8 10 8 22 M76 54 q6 8 6 18" stroke="#1E1410" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.6" />
     </g>
   )
 }

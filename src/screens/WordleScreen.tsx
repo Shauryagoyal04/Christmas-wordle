@@ -1,7 +1,7 @@
-import { motion, useAnimationControls } from 'framer-motion'
+import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ANSWER, COMPLIMENTS, config, roastFor, type Beat } from '../config'
-import { Avatar } from '../components/Avatar'
+import { ANSWER, COMPLIMENTS, SLAP, brutalRoast, config, roastFor, type Beat } from '../config'
+import { Avatar, type Mood } from '../components/Avatar'
 import { SpeechBubble } from '../components/SpeechBubble'
 import { Keyboard } from '../components/Keyboard'
 import { FLIP_DURATION, FLIP_STAGGER, Tile } from '../components/Tile'
@@ -11,6 +11,8 @@ import { evaluate, isValidWord, keyboardStates, type LetterState } from '../lib/
 
 const LEN = ANSWER.length
 const REVEAL_MS = ((LEN - 1) * FLIP_STAGGER + FLIP_DURATION) * 1000
+/** The 4th wrong guess is the one that gets Sadu slapped. */
+const SLAP_ON_GUESS = 4
 
 type Props = {
   onWin: (guessCount: number) => void
@@ -26,35 +28,122 @@ export function WordleScreen({ onWin, onLose }: Props) {
   const [current, setCurrent] = useState('')
   const [revealingRow, setRevealingRow] = useState<number | null>(null)
   const [revealedRows, setRevealedRows] = useState(0)
-  const rowControls = useAnimationControls()
   const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing')
   const [beat, setBeat] = useState<Beat>(t.start)
+
+  // --- the little story between them ---
+  const [anger, setAnger] = useState(0) // 0 calm … 3 red, 4 = about to slap
+  const [slapped, setSlapped] = useState(false)
+  const slappedRef = useRef(false)
+  const [cutscene, setCutscene] = useState(false)
+  const [slapFx, setSlapFx] = useState(false)
+
   const usedLines = useRef(new Set<string>())
   // What she has already uncovered: green positions and letters known to be in the word.
   const known = useRef({ greens: new Set<number>(), letters: new Set<string>() })
+
+  const rowControls = useAnimationControls()
+  const dollControls = useAnimationControls()
+  const saduControls = useAnimationControls()
+  const shakeControls = useAnimationControls()
+  const saduRef = useRef<HTMLDivElement>(null)
+  const dollRef = useRef<HTMLDivElement>(null)
+  const boardRef = useRef<HTMLDivElement>(null)
+
   const timers = useRef<number[]>([])
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    const list = timers.current
+    return () => {
+      alive.current = false
+      list.forEach(clearTimeout)
+    }
+  }, [])
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms))
+  const wait = (ms: number) => new Promise<void>((r) => later(r, ms))
 
-  const busy = revealingRow !== null || status !== 'playing'
+  const busy = revealingRow !== null || status !== 'playing' || cutscene
 
   const shakeRow = () => void rowControls.start({ x: [0, -9, 9, -7, 7, -3, 0], transition: { duration: 0.42 } })
 
+  /** She storms over the board, slaps him, and hops back with attitude. */
+  const runSlap = async () => {
+    const s = saduRef.current?.getBoundingClientRect()
+    const d = dollRef.current?.getBoundingClientRect()
+    const b = boardRef.current?.getBoundingClientRect()
+    if (!s || !d || !b || !alive.current) return
+
+    setBeat(SLAP.approach)
+    const X = s.right - 10 - d.left // how far left she travels (negative)
+    const land = Math.max(24, b.top + 44 - d.bottom) // feet on the first row of tiles
+    const times = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92, 1]
+    const dur = 2
+    ;[0.25, 0.55, 0.82, 1].forEach((f) => later(sfx.hop, f * dur * 1000))
+    await dollControls.start(
+      {
+        x: times.map((f) => f * X),
+        y: [0, -24, land, land - 36, land, land - 36, land, -28, 0],
+        scaleY: [1, 1.06, 0.84, 1.06, 0.84, 1.06, 0.84, 1.06, 0.92],
+      },
+      { duration: dur, times, ease: 'easeInOut' },
+    )
+    if (!alive.current) return
+    void dollControls.start({ scaleY: 1 }, { duration: 0.1 })
+
+    // wind up…
+    setBeat({ ...SLAP.approach, doll: 'slap' })
+    await wait(280)
+    if (!alive.current) return
+
+    // …SLAP
+    sfx.slap()
+    slappedRef.current = true
+    setSlapped(true)
+    setSlapFx(true)
+    void saduControls.start({ rotate: [0, -26, 10, -4, 0], x: [0, -16, 4, 0, 0] }, { duration: 0.65 })
+    void shakeControls.start({ x: [0, -8, 8, -5, 3, 0] }, { duration: 0.4 })
+    await wait(420)
+    setBeat(SLAP.after)
+    await wait(800)
+    setSlapFx(false)
+    if (!alive.current) return
+
+    // hop back, chin up
+    const back = [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1]
+    ;[2 / 6, 4 / 6, 1].forEach((f) => later(sfx.hop, f * 1700))
+    await dollControls.start(
+      {
+        x: back.map((f) => X * (1 - f)),
+        y: [0, -20, 0, -20, 0, -20, 0],
+        rotate: [-8, -8, -8, -8, -8, -8, 0],
+      },
+      { duration: 1.7, times: back, ease: 'easeInOut' },
+    )
+    if (!alive.current) return
+
+    // back home, all better
+    setAnger(0)
+    setBeat(SLAP.settled)
+    setCutscene(false)
+  }
+
   const submit = useCallback(() => {
+    const scared = slappedRef.current
     if (current.length < LEN) {
       shakeRow()
       sfx.error()
-      setBeat(t.notEnough)
+      setBeat(scared ? t.notEnoughScared : t.notEnough)
       return
     }
     if (!isValidWord(current, ANSWER)) {
       shakeRow()
       sfx.error()
-      setBeat(t.notAWord)
+      setBeat(scared ? t.notAWordScared : t.notAWord)
       return
     }
     const row = guesses.length
+    const guessNo = row + 1
     const result = evaluate(current, ANSWER)
     const won = current === ANSWER
     const guess = current
@@ -73,22 +162,30 @@ export function WordleScreen({ onWin, onLose }: Props) {
 
     later(() => {
       setRevealingRow(null)
-      setRevealedRows(row + 1)
+      setRevealedRows(guessNo)
       if (won) {
         setStatus('won')
-        setBeat({ say: COMPLIMENTS[row + 1], sadu: 'cheer', doll: 'shy' })
+        setAnger(0)
+        setBeat({ say: COMPLIMENTS[guessNo], sadu: 'cheer', doll: 'shy' })
         sfx.success()
         celebrate()
-        later(() => onWin(row + 1), 2600)
-      } else if (row + 1 >= max) {
+        later(() => onWin(guessNo), 2800)
+      } else if (guessNo >= max) {
         setStatus('lost')
         setBeat(t.lost)
         sfx.error()
-        later(onLose, 1800)
+        later(onLose, 2200)
+      } else if (guessNo === SLAP_ON_GUESS && !slappedRef.current) {
+        // The brutal one. She's had enough.
+        setCutscene(true)
+        setAnger(4)
+        setBeat(brutalRoast(usedLines.current))
+        later(() => void runSlap(), 2600)
       } else {
-        // Roast scales with how good the guess was: greens count double.
         const score = result.reduce((n, s) => n + (s === 'correct' ? 2 : s === 'present' ? 1 : 0), 0)
-        setBeat(roastFor(score, newInfo, usedLines.current))
+        const r = roastFor({ score, newInfo, guessNo, slapped: slappedRef.current, used: usedLines.current })
+        if (r.angers) setAnger((a) => Math.min(3, a + 1))
+        setBeat(r)
       }
     }, REVEAL_MS + 80)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,32 +224,62 @@ export function WordleScreen({ onWin, onLose }: Props) {
   )
 
   const remaining = max - guesses.length
-  // While a row is flipping both of them watch; afterwards they react to the beat.
-  const saduMood = revealingRow !== null ? t.checking.sadu : beat.sadu
-  const dollMood = revealingRow !== null ? t.checking.doll : beat.doll
+  // While a row flips they both watch (in character); afterwards they react to the line.
+  const checking = revealingRow !== null
+  const saduMood: Mood = checking ? (slapped ? 'scared' : t.checking.sadu) : beat.sadu
+  const dollMood: Mood = checking ? (anger >= 2 ? 'angry' : t.checking.doll) : beat.doll
+  const dollFlush = anger >= 4 ? 1 : Math.min(anger, 3) * 0.26
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-between gap-3 px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))]">
+    <motion.div
+      animate={shakeControls}
+      className="flex min-h-dvh flex-col items-center justify-between gap-3 px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))]"
+    >
       {/* Header: title, then Sadu ↔ speech bubble ↔ Doll */}
-      <header className="flex w-full max-w-[440px] flex-col items-center gap-1">
+      <header className="relative z-20 flex w-full max-w-[440px] flex-col items-center gap-1">
         <h1 className="px-12 text-center font-display text-[clamp(1.25rem,5.8vw,1.75rem)] leading-tight font-bold tracking-tight whitespace-nowrap">
           <span className="text-shimmer">{t.title}</span> <span aria-hidden>✨</span>
         </h1>
-        <div className="flex h-[66px] w-full items-center gap-1.5">
-          <div className="-mb-3 shrink-0">
-            <Avatar who="sadu" mood={saduMood} size={54} />
-          </div>
+        <div className="relative flex h-[66px] w-full items-center gap-1.5">
+          <motion.div ref={saduRef} animate={saduControls} className="-mb-3 shrink-0" style={{ originY: 1 }}>
+            <Avatar who="sadu" mood={saduMood} size={54} slapped={slapped} />
+          </motion.div>
           <SpeechBubble text={beat.say} tail="left" size="sm" className="min-w-0 flex-1" />
-          <div className="-mb-3 shrink-0">
-            <Avatar who="doll" mood={dollMood} size={54} />
-          </div>
+          <motion.div ref={dollRef} animate={dollControls} className="relative z-10 -mb-3 shrink-0" style={{ originY: 1 }}>
+            <Avatar who="doll" mood={dollMood} size={54} flush={dollFlush} />
+          </motion.div>
+
+          <AnimatePresence>
+            {slapFx && (
+              <motion.div
+                className="pointer-events-none absolute -top-3 left-8 z-30"
+                initial={{ scale: 0, rotate: -25, opacity: 0 }}
+                animate={{ scale: 1, rotate: -12, opacity: 1 }}
+                exit={{ scale: 1.4, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 14 }}
+              >
+                <svg viewBox="0 0 120 80" width="96" height="64" aria-hidden>
+                  <path
+                    d="M60 2 L70 22 L92 10 L86 32 L116 34 L92 46 L108 68 L80 58 L70 78 L58 58 L34 74 L38 50 L6 50 L30 36 L12 16 L40 22 Z"
+                    fill="#F3C969"
+                    stroke="#E94E87"
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                  />
+                  <text x="60" y="47" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontWeight="700" fontSize="22" fill="#54243C">
+                    SLAP!
+                  </text>
+                </svg>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </header>
 
       {/* Board */}
       <div className="relative flex flex-col items-center gap-2.5">
-
         <div
+          ref={boardRef}
           className="card grid grid-rows-6 gap-[6px] rounded-3xl p-3"
           style={{ width: 'min(340px, calc(100vw - 32px), calc((100dvh - 390px) * 0.86))' }}
         >
@@ -161,11 +288,7 @@ export function WordleScreen({ onWin, onLose }: Props) {
             const word = r < guesses.length ? guesses[r] : isCurrent ? current : ''
             const rowEval = r < guesses.length ? evals[r] : undefined
             return (
-              <motion.div
-                key={r}
-                className="grid grid-cols-5 gap-[6px]"
-                animate={isCurrent ? rowControls : undefined}
-              >
+              <motion.div key={r} className="grid grid-cols-5 gap-[6px]" animate={isCurrent ? rowControls : undefined}>
                 {Array.from({ length: LEN }, (_, i) => (
                   <Tile
                     key={i}
@@ -206,6 +329,6 @@ export function WordleScreen({ onWin, onLose }: Props) {
       </div>
 
       <Keyboard states={keyStates} onKey={onKey} disabled={busy} />
-    </div>
+    </motion.div>
   )
 }

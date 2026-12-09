@@ -4,90 +4,142 @@ import type { Mood } from './components/Avatar'
 /** One moment in the story: what Sadu says + how both faces look. */
 export type Beat = { say: string; sadu: Mood; doll: Mood }
 
-/**
- * Roasts after a wrong guess, picked by how good the guess was.
- * score = 2 × greens + 1 × yellows (max 8 for a wrong guess, e.g. 4 greens).
+/*
+ * HOW THE ROASTS WORK
+ * score = 2 × greens + 1 × yellows. "band" = low (0–2), mid (3–4), high (5+).
+ * The line depends on WHICH guess she's on, not just the score:
+ *   guess 1 → luck, so gentle teasing only (she stays calm)
+ *   guess 2 → mild roast, she starts going a bit red
+ *   guess 3 → harsher, Hinglish unlocked, she gets redder
+ *   guess 4 → brutal roast → she storms over and slaps Sadu (see SLAP below)
+ *   guess 5+ → Sadu still roasts, but scared
+ * A guess that uncovers nothing new (no new green spot, no new letter) never gets praise.
+ * `angers: true` means this line makes her a little angrier (redder face).
  */
-type Tier = {
-  minScore: number
-  sadu: Mood
-  doll: Mood
-  /** shown first, before the random ones */
-  priority?: string[]
-  lines: string[]
-}
+export type Band = 'low' | 'mid' | 'high'
+export const bandOf = (score: number): Band => (score >= 5 ? 'high' : score >= 3 ? 'mid' : 'low')
 
-export const ROAST_TIERS: Tier[] = [
-  {
-    minScore: 0, // nothing at all
-    sadu: 'laugh',
-    doll: 'pout',
-    priority: ['Stupid hai kya? 😭', 'Ghaziabadi for a reason.'],
-    lines: [
-      'Zero letters. Not one. Impressive, honestly.',
-      'That guess and the answer have never met.',
-      'Bold of you to type that with confidence.',
-      'The keyboard is crying. I can hear it.',
-      'Not a single letter. Are we even playing the same game?',
-    ],
-  },
-  {
-    minScore: 1, // one yellow or so
-    sadu: 'smug',
-    doll: 'pout',
-    priority: ['Ghaziabadi for a reason.', 'Stupid hai kya? 😭'],
-    lines: [
-      'One letter. We take those, I guess.',
-      'A crumb of progress. I’ll allow it.',
-      'Warm-ish. Like the middle of a microwave pizza.',
-      'Something’s in there. Barely.',
-    ],
-  },
-  {
-    minScore: 3, // a couple of letters
+type Pool = { sadu: Mood; doll: Mood; angers: boolean; priority?: string[]; lines: string[] }
+
+const OPENING: Record<Band, Pool> = {
+  low: {
     sadu: 'smug',
     doll: 'think',
+    angers: false,
+    lines: ['Warm-up guess. Totally allowed.', 'Bold opener. Let’s see where this goes.', 'First guess is just vibes anyway.'],
+  },
+  mid: {
+    sadu: 'happy',
+    doll: 'smug',
+    angers: false,
+    lines: ['Not a bad start, I’ll give you that.', 'Okay, decent opener. Beginner’s luck?'],
+  },
+  high: {
+    sadu: 'wow',
+    doll: 'smug',
+    angers: false,
+    lines: ['Lucky first guess. Suspiciously lucky.', 'Ooh, strong start. Don’t let it go to your head.'],
+  },
+}
+
+const EARLY: Record<Band, Pool> = {
+  low: {
+    sadu: 'smug',
+    doll: 'angry',
+    angers: true,
     lines: [
-      'Okay, now we’re getting somewhere.',
-      'Right letters, wrong order. Very on brand for you.',
-      'Not bad. Not good either. Just… there.',
-      'Halfway there. Don’t get cocky.',
+      'A crumb of progress. I’ll allow it.',
+      'Warm-ish. Like the middle of a microwave pizza.',
+      'Bold of you to type that with confidence.',
     ],
   },
-  {
-    minScore: 5, // getting close
+  mid: {
+    sadu: 'smug',
+    doll: 'angry',
+    angers: true,
+    lines: ['Right letters, wrong order. Very on brand for you.', 'Not bad. Not good either. Just… there.'],
+  },
+  high: {
     sadu: 'wow',
     doll: 'shy',
-    lines: [
-      'Ooh, that was actually decent. Don’t tell anyone I said that.',
-      'Getting close. I’m slightly nervous now.',
-      'You’re circling it. Like a shark. A confused shark.',
-    ],
+    angers: false,
+    lines: ['Ooh, that was actually decent. Don’t tell anyone I said that.', 'Getting close. I’m slightly nervous now.'],
   },
-  {
-    minScore: 7, // one letter away
-    sadu: 'wow',
-    doll: 'wow',
-    lines: [
-      'SO close. One more brain cell, please.',
-      'It’s right there. Don’t fumble this.',
-      'One letter off. I’m sweating for you.',
-    ],
-  },
-]
+}
 
-/** A guess that found no new green spot and no new letter: no credit, whatever the score. */
-export const NO_PROGRESS: Tier = {
-  minScore: 0,
+const LATE: Record<Band, Pool> = {
+  low: {
+    sadu: 'laugh',
+    doll: 'angry',
+    angers: true,
+    priority: ['Stupid hai kya? 😭', 'Ghaziabadi for a reason.'],
+    lines: ['Three guesses and this is what we have?', 'The keyboard is crying. I can hear it.'],
+  },
+  mid: {
+    sadu: 'smug',
+    doll: 'angry',
+    angers: true,
+    priority: ['Ghaziabadi for a reason.'],
+    lines: ['Three guesses in and still assembling letters?', 'You’re circling it. Like a shark. A confused shark.'],
+  },
+  high: {
+    sadu: 'wow',
+    doll: 'smug',
+    angers: false,
+    lines: ['SO close. One more brain cell, please.', 'It’s right there. Don’t fumble this.'],
+  },
+}
+
+/** Wrong guess that found nothing new (from guess 2 on). Hinglish only from guess 3. */
+const NO_PROGRESS: Pool = {
   sadu: 'facepalm',
-  doll: 'pout',
+  doll: 'angry',
+  angers: true,
   priority: ['Stupid hai kya? Same letters as last time 😭'],
   lines: [
     'Zero new info. We’re going in circles.',
     'Recycling letters? Very eco-friendly. Very unhelpful.',
     'You learned nothing from that last guess, huh?',
-    'Bold strategy, guessing what you already knew.',
   ],
+}
+
+/** Guess 4 wrong: the line that gets him slapped. */
+const BRUTAL: Pool = {
+  sadu: 'laugh',
+  doll: 'furious',
+  angers: true,
+  lines: [
+    'Itna easy word, phir bhi 4 attempts? 😭',
+    'Itna easy word tha… phir bhi 4 attempts. Wordle ko bhi sharam aa rahi hai.',
+    '4 attempts?? Itna easy word. Main toh pehle hi guess mein kar leta.',
+  ],
+}
+
+/** After the slap: still roasting, but from a safe distance. */
+const SCARED: Record<'meh' | 'good', Pool> = {
+  meh: {
+    sadu: 'scared',
+    doll: 'hmph',
+    angers: false,
+    lines: [
+      'That was… very brave. Please stay over there.',
+      'Not quite… b-but I’m not judging. At all.',
+      'I’m not saying anything. My cheek still hurts.',
+    ],
+  },
+  good: {
+    sadu: 'embarrassed',
+    doll: 'smug',
+    angers: false,
+    lines: ['Ooh, close! See? I’m being nice now.', 'Almost! You’re a genius. Please don’t come back here.'],
+  },
+}
+
+/** The slap cutscene, in order. */
+export const SLAP = {
+  approach: { say: 'W-wait… why are you coming over here?', sadu: 'scared', doll: 'furious' } as Beat,
+  after: { say: '…ow.', sadu: 'scared', doll: 'hmph' } as Beat,
+  settled: { say: 'Okay. Fair. I deserved that.', sadu: 'embarrassed', doll: 'happy' } as Beat,
 }
 
 /** Said the moment she gets it, by number of guesses used. */
@@ -96,8 +148,8 @@ export const COMPLIMENTS: Record<number, string> = {
   2: 'Two guesses. Genuinely unreal.',
   3: 'Three! Smart and cute, that’s just rude.',
   4: 'Four. Solid. I’m proud of you.',
-  5: 'Five! Took a while, but you got there.',
-  6: 'Last-guess clutch. Iconic behaviour.',
+  5: 'Y-you got it! Five! Genius! (please don’t slap me)',
+  6: 'Last guess! Amazing! I never doubted you. Ever. 🙂',
 }
 
 export const config = {
@@ -122,8 +174,11 @@ export const config = {
     start: { say: 'Five letters, six tries. No pressure.', sadu: 'smug', doll: 'think' } as Beat,
     notEnough: { say: 'Five letters. Count with me.', sadu: 'smug', doll: 'pout' } as Beat,
     notAWord: { say: 'That’s not even a word 😭', sadu: 'laugh', doll: 'pout' } as Beat,
+    // same two, after the slap (he's being careful now)
+    notEnoughScared: { say: 'Umm… five letters? Only if you want to.', sadu: 'scared', doll: 'hmph' } as Beat,
+    notAWordScared: { say: 'Th-that’s not a word… just saying. Gently.', sadu: 'scared', doll: 'hmph' } as Beat,
     checking: { sadu: 'think' as Mood, doll: 'wow' as Mood },
-    lost: { say: 'Oh no.', sadu: 'facepalm', doll: 'pout' } as Beat,
+    lost: { say: 'I… won’t say it. I like my face the way it is.', sadu: 'scared', doll: 'hmph' } as Beat,
     guessesLeft: (n: number) => (n === 1 ? 'last guess ♡' : `${n} guesses left`),
   },
 
@@ -141,7 +196,7 @@ export const config = {
     subtitle: 'Six guesses. Six.',
     reveal: 'The word was',
     line: 'Which, honestly, describes those six guesses perfectly.',
-    beat: { say: 'I believed in you. My mistake.', sadu: 'facepalm', doll: 'pout' } as Beat,
+    beat: { say: 'Bruh… (said from a very safe distance)', sadu: 'scared', doll: 'hmph' } as Beat,
     forgiveness: 'But it’s Christmas, and Christmas is about forgiveness…',
     stillGetGift: 'so you still get your gift.',
     forgiven: { say: 'Okay fine. You’re forgiven ♡', sadu: 'happy', doll: 'shy' } as Beat,
@@ -171,20 +226,26 @@ export const config = {
 
 export const ANSWER = atob(config.answerEncoded)
 
-/**
- * Pick a roast for a wrong guess, avoiding lines she has already seen this game.
- * `newInfo` is false when the guess found nothing she didn't already know.
- */
-export function roastFor(score: number, newInfo: boolean, used: Set<string>): Beat {
-  const tier = !newInfo && score > 0 ? NO_PROGRESS : ([...ROAST_TIERS].reverse().find((t) => score >= t.minScore) ?? ROAST_TIERS[0])
-  const first = tier.priority?.find((l) => !used.has(l))
-  if (first) {
-    used.add(first)
-    return { say: first, sadu: tier.sadu, doll: tier.doll }
-  }
-  const fresh = tier.lines.filter((l) => !used.has(l))
-  const pool = fresh.length ? fresh : tier.lines
-  const say = pool[Math.floor(Math.random() * pool.length)]
+function pick(pool: Pool, used: Set<string>, allowPriority = true): Beat & { angers: boolean } {
+  const first = allowPriority ? pool.priority?.find((l) => !used.has(l)) : undefined
+  const fresh = pool.lines.filter((l) => !used.has(l))
+  const options = fresh.length ? fresh : pool.lines
+  const say = first ?? options[Math.floor(Math.random() * options.length)]
   used.add(say)
-  return { say, sadu: tier.sadu, doll: tier.doll }
+  return { say, sadu: pool.sadu, doll: pool.doll, angers: pool.angers }
 }
+
+/**
+ * Sadu's line after a wrong guess (guesses 1–3 and 5+; guess 4 uses brutalRoast).
+ * guessNo is 1-based. newInfo = did this guess uncover anything she didn't already know.
+ */
+export function roastFor(opts: { score: number; newInfo: boolean; guessNo: number; slapped: boolean; used: Set<string> }) {
+  const { score, newInfo, guessNo, slapped, used } = opts
+  const band = bandOf(score)
+  if (slapped) return pick(SCARED[band === 'high' && newInfo ? 'good' : 'meh'], used)
+  if (guessNo <= 1) return pick(OPENING[band], used)
+  if (!newInfo && score > 0) return pick(NO_PROGRESS, used, guessNo >= 3)
+  return pick(guessNo === 2 ? EARLY[band] : LATE[band], used)
+}
+
+export const brutalRoast = (used: Set<string>) => pick(BRUTAL, used)

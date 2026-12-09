@@ -75,6 +75,38 @@ export const sfx = {
     blip(400, 0.06, 0.25)
     ;[1568, 1318.5, 1046.5, 1568, 2093].forEach((f, i) => bell(f, 0.1 + i * 0.07, 1.2, 0.08))
   },
+  hop: () => blip(330, 0.05, 0.12),
+  slap: () => {
+    const ac = audio()
+    if (!ac) return
+    const t = ac.currentTime
+    // sharp burst of noise = the smack
+    const len = Math.floor(ac.sampleRate * 0.18)
+    const buf = ac.createBuffer(1, len, ac.sampleRate)
+    const data = buf.getChannelData(0)
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3)
+    const noise = ac.createBufferSource()
+    noise.buffer = buf
+    const band = ac.createBiquadFilter()
+    band.type = 'bandpass'
+    band.frequency.value = 1800
+    band.Q.value = 0.7
+    const g = ac.createGain()
+    g.gain.setValueAtTime(0.9, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18)
+    noise.connect(band).connect(g).connect(ac.destination)
+    noise.start(t)
+    // low thump underneath
+    const osc = ac.createOscillator()
+    const og = ac.createGain()
+    osc.frequency.setValueAtTime(160, t)
+    osc.frequency.exponentialRampToValueAtTime(55, t + 0.15)
+    og.gain.setValueAtTime(0.35, t)
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.18)
+    osc.connect(og).connect(ac.destination)
+    osc.start(t)
+    osc.stop(t + 0.2)
+  },
   isMuted: () => muted,
   setMuted: (m: boolean) => {
     muted = m

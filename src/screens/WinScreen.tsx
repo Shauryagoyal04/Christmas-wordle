@@ -14,7 +14,7 @@ export function WinScreen({ guesses, onNext }: { guesses: number; onNext: () => 
         <Rise>
           <div className="flex items-end justify-center">
             <div className="relative z-10 -mr-4">
-              <Avatar who="sadu" mood={t.sadu} size={92} />
+              <Avatar who="sadu" mood={t.sadu} size={92} slapped={guesses > 4} />
             </div>
             <GiftBox size={120} state="shake" />
             <div className="relative z-10 -ml-4">

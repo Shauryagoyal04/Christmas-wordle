@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { AvatarGallery } from './components/AvatarGallery'
 import { Decorations } from './components/Decorations'
 import { Screen } from './components/Screen'
 import { sfx } from './lib/sound'
@@ -38,6 +39,14 @@ export default function App() {
   const toggleMute = () => {
     sfx.setMuted(!muted)
     setMuted(!muted)
+  }
+
+  if (import.meta.env.DEV && location.search.includes('avatars')) {
+    return (
+      <div className="backdrop min-h-dvh">
+        <AvatarGallery />
+      </div>
+    )
   }
 
   return (
