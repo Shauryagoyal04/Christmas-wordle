@@ -72,14 +72,13 @@ const LATE: Record<Band, Pool> = {
     sadu: 'laugh',
     doll: 'angry',
     angers: true,
-    priority: ['Stupid hai kya? 😭', 'Ghaziabadi for a reason.'],
+    priority: ['Stupid hai kya? 😭'],
     lines: ['Three guesses and this is what we have?', 'The keyboard is crying. I can hear it.'],
   },
   mid: {
     sadu: 'smug',
     doll: 'angry',
     angers: true,
-    priority: ['Ghaziabadi for a reason.'],
     lines: ['Three guesses in and still assembling letters?', 'You’re circling it. Like a shark. A confused shark.'],
   },
   high: {
@@ -109,9 +108,9 @@ const BRUTAL: Pool = {
   doll: 'furious',
   angers: true,
   lines: [
-    'Itna easy word, phir bhi 4 attempts? 😭',
-    'Itna easy word tha… phir bhi 4 attempts. Wordle ko bhi sharam aa rahi hai.',
-    '4 attempts?? Itna easy word. Main toh pehle hi guess mein kar leta.',
+    'Itna easy word, phir bhi 4 attempts? Ghaziabadi for a reason 😭',
+    'Itna easy word tha… phir bhi 4 attempts. Ghaziabadi for a reason.',
+    '4 attempts?? Itna easy word. Ghaziabadi for a reason, I guess 😭',
   ],
 }
 
