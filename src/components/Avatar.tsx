@@ -487,15 +487,15 @@ const PINK = '#FF78A8'
 const PINK_DEEP = '#E94E87'
 
 function DollBack() {
+  // long hair falling behind her shoulders
   return (
     <g>
-      <circle cx="100" cy="98" r="58" fill={DOLL_HAIR} />
-      <circle cx="42" cy="122" r="20" fill={DOLL_HAIR} />
-      <circle cx="158" cy="122" r="20" fill={DOLL_HAIR} />
-      <path d="M36 112 q6 -8 14 -6" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M152 106 q8 -2 13 6" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
-      <Bow x={42} y={102} scale={0.55} />
-      <Bow x={158} y={102} scale={0.55} />
+      <path
+        d="M44 104 C34 38 166 38 156 104 C160 140 170 178 162 214 C154 224 140 220 136 206 L64 206 C60 220 46 224 38 214 C30 178 40 140 44 104 Z"
+        fill={DOLL_HAIR}
+      />
+      <path d="M40 140 C36 170 40 196 46 210" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M160 140 C164 170 160 196 154 210" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
     </g>
   )
 }
@@ -517,6 +517,11 @@ function DollBody({ fill }: { fill: string }) {
       <path d="M78 158 Q100 170 122 158 L123 166 Q100 179 77 166 Z" fill={PINK} />
       <path d="M108 168 l5 26 l9 -2 l-5 -26 Z" fill={PINK_DEEP} />
       <path d="M113 194 l0 4 M117 193 l0 4 M121 192 l0 4" stroke={PINK_DEEP} strokeWidth="2" strokeLinecap="round" />
+      {/* locks of hair falling in front of the shoulders */}
+      <path d="M52 108 C42 146 46 184 60 208 C66 214 72 208 70 198 C62 176 60 146 64 116 Z" fill={DOLL_HAIR} />
+      <path d="M148 108 C158 146 154 184 140 208 C134 214 128 208 130 198 C138 176 140 146 136 116 Z" fill={DOLL_HAIR} />
+      <path d="M54 140 C52 166 56 186 62 198" stroke={DOLL_SHINE} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <Bow x={56} y={118} scale={0.42} />
     </g>
   )
 }
@@ -558,7 +563,7 @@ function SaduBack() {
   return (
     <g>
       {/* short faded sides */}
-      <path d="M50 114 C44 58 156 58 150 114 Z" fill={SADU_HAIR} />
+      <path d="M46 116 C38 48 162 48 156 116 Z" fill={SADU_HAIR} />
       {/* hood resting behind the neck */}
       <path d="M62 170 Q100 136 138 170 Q138 186 100 182 Q62 186 62 170 Z" fill="#2E58B0" />
     </g>
