@@ -25,6 +25,9 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
   const [playing, setPlaying] = useState(false)
   const [showHint, setShowHint] = useState(false)
   const [failed, setFailed] = useState(false)
+  // True only once the gift content has finished fading out, so the video
+  // appears directly in its final spot instead of below the outgoing content.
+  const [revealed, setRevealed] = useState(false)
 
   const hostRef = useRef<HTMLDivElement>(null)
   const playerRef = useRef<YTPlayer | null>(null)
@@ -95,10 +98,10 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
 
   // If the browser blocked autoplay, nudge her to tap play.
   useEffect(() => {
-    if (phase !== 'revealed' || playing) return
+    if (!revealed || playing) return
     const id = setTimeout(() => setShowHint(true), 2500)
     return () => clearTimeout(id)
-  }, [phase, playing])
+  }, [revealed, playing])
 
   const restart = () => {
     try {
@@ -109,7 +112,6 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
     onRestart()
   }
 
-  const revealed = phase === 'revealed'
 
   return (
     <motion.main
@@ -119,8 +121,8 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
       transition={{ duration: 0.45 }}
       className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-4 py-8 text-center"
     >
-      <AnimatePresence mode="wait">
-        {!revealed ? (
+      <AnimatePresence mode="wait" onExitComplete={() => setRevealed(true)}>
+        {phase !== 'revealed' ? (
           <motion.section
             key="anticipation"
             className="flex flex-col items-center"
@@ -171,7 +173,7 @@ export function GiftScreen({ onRestart }: { onRestart: () => void }) {
       <div
         className={
           revealed
-            ? 'relative mt-5 w-full max-w-[620px] overflow-hidden rounded-3xl bg-plum shadow-[0_30px_70px_-25px_rgba(233,78,135,0.7)] ring-4 ring-white'
+            ? 'reveal-in relative mt-5 w-full max-w-[620px] overflow-hidden rounded-3xl bg-plum shadow-[0_30px_70px_-25px_rgba(233,78,135,0.7)] ring-4 ring-white'
             : 'pointer-events-none fixed bottom-0 left-0 -z-10 h-[180px] w-[320px] opacity-0'
         }
         aria-hidden={!revealed}
