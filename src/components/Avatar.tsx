@@ -525,10 +525,10 @@ function DollFront() {
   return (
     <g>
       <path
-        d="M50 104 C46 60 154 60 150 104 C144 86 130 76 114 84 C108 74 88 72 80 86 C66 80 54 90 50 104 Z"
+        d="M50 104 C44 30 156 30 150 104 C144 86 130 76 114 84 C108 74 88 72 80 86 C66 80 54 90 50 104 Z"
         fill={DOLL_HAIR}
       />
-      <path d="M70 76 q10 -8 22 -8" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M68 66 q12 -9 26 -9" stroke={DOLL_SHINE} strokeWidth="3" fill="none" strokeLinecap="round" />
       {/* santa hat */}
       <g transform="rotate(-8 100 60)">
         <path d="M58 62 C60 22 116 0 158 28 C148 30 142 42 144 62 Z" fill={PINK} />
