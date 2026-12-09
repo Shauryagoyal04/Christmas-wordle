@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-blush: #fff0f5;
+  --color-petal: #ffe0eb;
+  --color-rose: #ff78a8;
+  --color-rose-deep: #e94e87;
+  --color-plum: #54243c;
+  --color-plum-soft: #8a5470;
+  --color-gold: #f3c969;
+  --color-gold-deep: #d9a93c;
+  --color-mauve: #bfa6b3;
+
+  --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-hand: 'Caveat', cursive;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: #fff0f5;
+  color: var(--color-plum);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+/* Soft layered backdrop */
+.backdrop {
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, #ffd6e6 0%, transparent 60%),
+    radial-gradient(50rem 40rem at 110% 20%, #ffe6ef 0%, transparent 55%),
+    radial-gradient(40rem 30rem at 50% 120%, #ffd0e2 0%, transparent 60%),
+    #fff0f5;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 24px 60px -24px rgba(233, 78, 135, 0.35),
+    0 6px 18px -8px rgba(84, 36, 60, 0.12);
+}
+
+.text-shimmer {
+  background: linear-gradient(100deg, #e94e87 0%, #ff78a8 35%, #d9a93c 50%, #ff78a8 65%, #e94e87 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Falling snow & floating decorations */
+@keyframes fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(var(--drift, 20px), 110vh, 0) rotate(240deg);
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(calc(var(--rot, 0deg) + 8deg));
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fall {
+  animation: fall linear infinite;
+  will-change: transform;
+}
+.floaty {
+  animation: floaty ease-in-out infinite;
+}
+.twinkle {
+  animation: twinkle ease-in-out infinite;
+}
+
+/* Wordle tile flip */
+.tile-inner {
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fall,
+  .floaty,
+  .twinkle,
+  .text-shimmer {
+    animation: none !important;
+  }
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
